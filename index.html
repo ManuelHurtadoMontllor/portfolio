@@ -219,14 +219,14 @@
             </div>
         </section>
 
-        <!-- Formulario de contacto visual: todavía no envía datos porque no tiene backend conectado. -->
+        <!-- Formulario de contacto: prepara un correo con los datos escritos por el usuario. -->
         <section id="contacto" class="mx-auto grid max-w-6xl gap-8 px-6 py-20 sm:py-24 md:grid-cols-2">
             <div>
                 <p class="text-xs font-bold uppercase tracking-[0.24em] text-[#ff4969]">Siguiente paso</p>
                 <h2 class="mt-3 text-4xl font-black tracking-tight text-white sm:text-5xl">¿Hablamos<span class="text-[#dc143c]">?</span></h2>
                 <p class="mt-5 max-w-md leading-7 text-slate-300">Si quieres comentar alguno de estos proyectos, puedes dejarme un mensaje.</p>
             </div>
-            <form class="grid gap-5 sm:grid-cols-2" aria-describedby="form-note">
+            <form id="contact-form" action="https://formspree.io/f/maejwand" method="POST" class="grid gap-5 sm:grid-cols-2" aria-describedby="form-note">
                 <div>
                     <label for="nombre" class="mb-2 block text-sm font-medium text-slate-200">Nombre</label>
                     <input id="nombre" name="nombre" type="text" autocomplete="name" required class="w-full border border-white/15 bg-[#101c31] px-4 py-3 text-white focus:border-[#ff4969] focus:outline-none focus:ring-2 focus:ring-[#dc143c]/40">
@@ -239,9 +239,8 @@
                     <label for="mensaje" class="mb-2 block text-sm font-medium text-slate-200">Mensaje</label>
                     <textarea id="mensaje" name="mensaje" rows="4" required class="w-full resize-y border border-white/15 bg-[#101c31] px-4 py-3 text-white focus:border-[#ff4969] focus:outline-none focus:ring-2 focus:ring-[#dc143c]/40"></textarea>
                 </div>
-                <p id="form-note" class="text-sm text-slate-400 sm:col-span-2">El formulario todavía no está conectado para enviar mensajes.</p>
-                <!-- El botón está desactivado para indicar que el envío aún no está disponible. -->
-                <button type="submit" disabled aria-describedby="form-note" class="w-fit cursor-not-allowed bg-[#dc143c]/50 px-6 py-3 font-semibold text-white/70">Envío próximamente</button>
+                <p id="form-note" class="text-sm text-slate-400 sm:col-span-2" aria-live="polite"></p>
+                <button type="submit" class="w-fit bg-[#dc143c] px-6 py-3 font-semibold text-white transition hover:bg-[#ff4969] focus:outline-none focus:ring-2 focus:ring-[#ff4969]/60">Enviar mensaje</button>
             </form>
         </section>
     </main>
@@ -253,5 +252,50 @@
             <a href="#inicio" class="transition hover:text-white">Volver arriba ↑</a>
         </div>
     </footer>
+    <script>
+        const contactForm = document.querySelector("#contact-form");
+        const formNote = document.querySelector("#form-note");
+
+        contactForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            if (!contactForm.reportValidity()) {
+                return;
+            }
+
+            const formData = new FormData(contactForm);
+            const submitButton = contactForm.querySelector('button[type="submit"]');
+
+            submitButton.disabled = true;
+            submitButton.classList.add("cursor-wait", "opacity-70");
+            submitButton.textContent = "Enviando...";
+            formNote.textContent = "Enviando tu mensaje...";
+
+            try {
+                const response = await fetch(contactForm.action, {
+                    method: "POST",
+                    body: formData,
+                    headers: {
+                        Accept: "application/json"
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error("No se pudo enviar el mensaje");
+                }
+
+                contactForm.reset();
+                formNote.textContent = "Mensaje enviado correctamente.";
+                formNote.className = "text-sm text-emerald-400 sm:col-span-2";
+            } catch (error) {
+                formNote.textContent = "No se pudo enviar el mensaje. Inténtalo de nuevo.";
+                formNote.className = "text-sm text-red-400 sm:col-span-2";
+            } finally {
+                submitButton.disabled = false;
+                submitButton.classList.remove("cursor-wait", "opacity-70");
+                submitButton.textContent = "Enviar mensaje";
+            }
+        });
+    </script>
 </body>
 </html>
